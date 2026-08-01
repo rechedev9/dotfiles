@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Lanza (o se engancha a) la sesion tmux 'claude': Claude Code en modo agents,
+# arrancando en /home/luisreche/projects para poder referenciar con @ cualquier proyecto.
+# Si claude sale, la sesion cae a un shell en vez de morir.
+exec tmux new-session -A -s claude -c /home/luisreche/projects "bash -ilc 'claude agents; exec bash -i'"

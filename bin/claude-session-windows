@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# The Windows OpenSSH server provides the transport; WSL/tmux provides a
+# persistent, re-attachable terminal for Claude's agent view.
+exec ssh -tt \
+  -o BatchMode=yes \
+  -o ServerAliveInterval=30 \
+  -o ServerAliveCountMax=3 \
+  fragforge-pc \
+  'wsl.exe -d Ubuntu -- /home/reche/.local/bin/claude-agents-session'

@@ -1,0 +1,10 @@
+# Generated icon artefacts — rebuild with tools/centro-operativo-icon/make-icon.py
+tools/centro-operativo-icon/preview-*.png
+tools/centro-operativo-icon/contact-sheet.png
+tools/centro-operativo-icon/*.ico
+
+# Never commit key material, however it got here
+**/id_*
+**/*.pem
+**/*.key
+**/known_hosts*

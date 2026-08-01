@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+exec ssh -tt \
+  -o BatchMode=yes \
+  -o ServerAliveInterval=30 \
+  -o ServerAliveCountMax=3 \
+  work-mac \
+  '/Users/luisrecheamado/.local/bin/claude-agents-session-raisenclaw'
