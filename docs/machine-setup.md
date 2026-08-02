@@ -64,16 +64,3 @@ Confirm it works — a successful save reports `project_source: config`:
 ```sh
 engram stats          # Observations should be non-zero after any save
 ```
-
-## 6. gentle-ai
-
-Installed separately (`~/.local/bin/gentle-ai`, with `/usr/local/bin/gentle-ai`
-as a symlink to it). Receipt-driven development is enabled globally. Check with:
-
-```sh
-cd <any git repo> && gentle-ai review mode status
-```
-
-Run it from inside a repo. From a non-repo directory it prints
-`off (decided by clone_local)` plus a `git rev-parse` error, which is an
-artifact of there being no repository — not the real setting.
