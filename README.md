@@ -8,6 +8,9 @@ This is not a generic dotfiles collection — it is the specific configuration
 that makes this machine work, including the parts that are easy to get wrong
 and were only found by breaking them first (see [docs/decisions.md](docs/decisions.md)).
 
+Also here: [docs/omarchy-handoff.md](docs/omarchy-handoff.md) — setup handoff
+for the Omarchy dual-boot install on the desktop PC (a different machine).
+
 ## Quick start on a new machine
 
 ```sh
