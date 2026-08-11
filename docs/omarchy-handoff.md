@@ -73,6 +73,19 @@ context, the hardware gotchas, and the setup checklist.
 - BitLocker: not enabled — no recovery-key risk from disabling Secure Boot.
 - Rufus USB: omarchy-3.8.4.iso written in DD mode, GPT/UEFI.
 
+## SwarmForge squad + Herdr + OpenCode (added 2026-08-11)
+
+On this Omarchy desktop, multi-agent fleets use:
+
+- OpenCode agent **orchestrator** (not build/plan)
+- SwarmForge branch **squad** with Herdr session backend
+- OpenCode harness + xAI Grok (`SWARMFORGE_OPENCODE_MODEL=xai/grok-4.5`)
+
+See **[docs/squad-herdr-opencode.md](squad-herdr-opencode.md)** for architecture,
+env, `squad-herdr` helper, and install paths. Link with `./install.sh` (or
+cherry-pick the `home/.config/opencode`, `home/.config/swarmforge`, and
+`bin/squad-herdr` entries).
+
 ## Open items
 
 - [ ] SteamLibrary on the 2TB disk: move via Steam (Settings → Storage) or

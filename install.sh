@@ -77,7 +77,14 @@ $DRY_RUN || chmod 600 "$REPO/home/.ssh/config"
 echo
 echo "User scripts"
 link bin/winshot "$HOME/.local/bin/winshot"
+link bin/squad-herdr "$HOME/.local/bin/squad-herdr"
 link tools/centro-operativo-icon "$HOME/.local/share/centro-operativo-icon"
+
+echo
+echo "OpenCode / SwarmForge squad (Herdr + xAI Grok)"
+link home/.config/opencode/agents/orchestrator.md \
+	"$HOME/.config/opencode/agents/orchestrator.md"
+link home/.config/swarmforge/env.sh "$HOME/.config/swarmforge/env.sh"
 
 echo
 echo "Engram project resolution"

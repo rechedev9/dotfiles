@@ -36,6 +36,10 @@ do them in.
 | `home/.ssh/config` | Tailnet host aliases: `fragforge-pc` (Windows), `work-mac`, `lenovo-server`. |
 | `bin/winshot` | Pulls ShareX screenshots off the Windows box so local tools can read them. |
 | `bin/claude-session*` | tmux/SSH session launchers used by pocket-tty. |
+| `bin/squad-herdr` | Env + helpers for SwarmForge **squad** on Herdr with OpenCode/xAI Grok. |
+| `home/.config/opencode/agents/orchestrator.md` | OpenCode primary agent: fleet orchestrator (not build/plan). |
+| `home/.config/swarmforge/env.sh` | Default `SWARMFORGE_*` exports (herdr session, grok model). |
+| `docs/squad-herdr-opencode.md` | Full architecture, daily flow, and local SwarmForge patch notes. |
 | `tools/centro-operativo-icon/` | Generator for the Windows desktop shortcut icon. |
 | `engram/projects.config.json` | Makes engram resolve a project when the cwd is `~/projects`. |
 
