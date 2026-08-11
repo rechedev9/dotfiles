@@ -6,7 +6,10 @@ temperature: 0.1
 permission:
   edit: deny
   bash:
-    "*": ask
+    # Catch-all allow: the leader must run squad helpers unattended or E2E
+    # stalls on manual Allow (Bug E in reviews/INFRA-HANDOFF-herdr-squad-e2e.md).
+    # Guardrails stay: edit/task/webfetch deny; the prompt forbids product work.
+    "*": allow
     "squad_*": allow
     "squad_*.sh *": allow
     "squad_*.sh": allow
