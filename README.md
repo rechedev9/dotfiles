@@ -71,6 +71,21 @@ exists there, for reference:
 
 Not handled by `install.sh`; copy by hand.
 
+Install first, on the new machine:
+
+- The Herdr desktop app and herdr-core (`hc`). This configuration was saved from `herdr-app` 0.1.19 and `hc` 0.1.23; older versions may not load the mods.
+- Node 26 or newer. herd runs its TypeScript directly, with no build step and no dependencies.
+- The `claude` and `codex` CLIs, signed in. The `hc` templates start `claude --model sonnet|opus` and `codex -m gpt-6.2-astra`.
+
+Then:
+
+1. Copy the paths in the table below to where they restore to.
+2. Put herd on the `PATH`: `ln -s "$PWD/herd/bin/herd.mjs" ~/.local/bin/herd`.
+3. Paste `herdr/agent-instructions.md` into `~/.claude/CLAUDE.md`, so that agents know how to use Herdr and when to start a herd run.
+4. Start Herdr. It writes its own files again (`icons/`, `*.d.ts`, `installed.json`) and rewrites the machine state in `shared.json`.
+
+The active theme is set inside each layout, so it travels with `layouts/`. The `herdr-agent-state.sh` hooks are written by Herdr when it installs its agent integration; the copies here are for reference.
+
 ### herd/
 
 Deterministic runner for coding agents in Herdr terminals. See `herd/README.md`.
