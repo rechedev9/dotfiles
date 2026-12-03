@@ -8,3 +8,6 @@ tools/centro-operativo-icon/*.ico
 **/*.pem
 **/*.key
 **/known_hosts*
+
+node_modules/
+.DS_Store

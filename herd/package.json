@@ -1,0 +1,16 @@
+{
+  "name": "herd",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Deterministic runner for coding agents in Herdr terminals",
+  "bin": {
+    "herd": "bin/herd.mjs"
+  },
+  "scripts": {
+    "test": "node --test 'test/*.test.ts'"
+  },
+  "engines": {
+    "node": ">=26"
+  }
+}
