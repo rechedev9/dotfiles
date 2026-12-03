@@ -1,6 +1,4 @@
 // The plan format and the fixed limits of a run.
-import { basename } from 'node:path';
-
 export type Verdicts = Record<string, string>;
 
 export type Step = {
@@ -41,4 +39,6 @@ export type Limits = typeof LIMITS;
 
 // Programs that report a status to hc. Any other program works until it exits.
 const AGENTS = ['claude', 'codex'];
-export const isAgent = (argv: string[]): boolean => AGENTS.includes(basename(argv[0] ?? ''));
+// The bare program name, also for a Windows path or a .exe, .cmd or .bat launcher.
+export const programName = (path: string): string => (path.split(/[\\/]/).pop() ?? '').replace(/\.(exe|cmd|bat)$/i, '');
+export const isAgent = (argv: string[]): boolean => AGENTS.includes(programName(argv[0] ?? ''));

@@ -1,8 +1,9 @@
 // Checks a plan before anything is launched. Pure: the file system and the
 // template list come in through ctx.
-import { basename, isAbsolute, normalize, resolve } from 'node:path';
+import { isAbsolute, posix, resolve } from 'node:path';
 import { ancestors, findCycle } from './graph.ts';
 import type { Template } from './hc.ts';
+import { programName } from './plan.ts';
 import type { Plan, Step } from './plan.ts';
 
 export type Ctx = {
@@ -25,7 +26,10 @@ const PLAN_KEYS = ['version', 'run', 'steps'];
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const posInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v > 0;
 const strings = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string' && x.length > 0);
-const inside = (p: string): boolean => !isAbsolute(p) && p !== '..' && !p.startsWith('../');
+// Paths inside the run directory and run.cwd use forward slashes on every OS, so
+// `..\\x` and `briefs\\a.md` are caught on Windows as they are elsewhere.
+const rel = (p: string): string => posix.normalize(p.replaceAll('\\', '/'));
+const inside = (p: string): boolean => !isAbsolute(p) && !/^[A-Za-z]:/.test(p) && p !== '..' && !p.startsWith('../');
 
 function unknownKeys(where: string, value: Record<string, unknown>, known: string[], problems: string[]): void {
   for (const key of Object.keys(value)) {
@@ -83,7 +87,7 @@ export function validatePlan(raw: unknown, ctx: Ctx): { plan?: Plan; problems: s
         problems.push(`${here}.template: must be the name of an hc template (see hc templates)`);
       } else if (typeof s.template === 'string') {
         const command = ctx.templates.find((t) => t.name === s.template)!.command.trim().split(/\s+/);
-        if (basename(command[0]) === 'codex' && !command.includes('--no-daemon')) {
+        if (programName(command[0]) === 'codex' && !command.includes('--no-daemon')) {
           problems.push(`${here}.template: the command of "${s.template}" runs codex without --no-daemon, which it needs under hc`);
         }
       }
@@ -93,7 +97,7 @@ export function validatePlan(raw: unknown, ctx: Ctx): { plan?: Plan; problems: s
         } else {
           if (/\s/.test(argv[0])) problems.push(`${here}.argv[0]: is the program name and has no spaces; put each argument in its own item`);
           if (ctx.templates.some((t) => t.name === argv[0])) problems.push(`${here}.argv[0]: "${argv[0]}" is also the name of an hc template, so hc would run the template`);
-          if (basename(argv[0]) === 'codex' && !argv.includes('--no-daemon')) problems.push(`${here}.argv: codex needs --no-daemon under hc`);
+          if (programName(argv[0]) === 'codex' && !argv.includes('--no-daemon')) problems.push(`${here}.argv: codex needs --no-daemon under hc`);
         }
       }
       if (s.sendTo !== undefined && (typeof s.sendTo !== 'string' || s.sendTo.length === 0)) problems.push(`${here}.sendTo: must be a step id`);
@@ -107,7 +111,7 @@ export function validatePlan(raw: unknown, ctx: Ctx): { plan?: Plan; problems: s
 
       if (typeof s.output !== 'string' || s.output.length === 0) problems.push(`${here}.output: must be a path relative to the run directory`);
       else {
-        const out = normalize(s.output);
+        const out = rel(s.output);
         if (!inside(out) || RESERVED.some((r) => covers(r, out))) {
           problems.push(`${here}.output: must stay inside the run directory and outside ${RESERVED.join(', ')}`);
         } else if (outputs.has(out)) problems.push(`${here}.output: "${out}" is used twice`);
@@ -144,7 +148,7 @@ export function validatePlan(raw: unknown, ctx: Ctx): { plan?: Plan; problems: s
       if (s.owns !== undefined) {
         if (!strings(s.owns) || s.owns.length === 0) problems.push(`${here}.owns: must be a non-empty array of paths relative to run.cwd`);
         else {
-          owns = s.owns.map((p) => normalize(p).replace(/\/$/, ''));
+          owns = s.owns.map((p) => rel(p).replace(/\/$/, ''));
           if (!owns.every(inside)) problems.push(`${here}.owns: every path must stay inside run.cwd`);
         }
       }
@@ -154,7 +158,7 @@ export function validatePlan(raw: unknown, ctx: Ctx): { plan?: Plan; problems: s
           id: s.id as string,
           ...(argv !== undefined ? { argv: argv as string[] } : s.template !== undefined ? { template: s.template as string } : { sendTo: s.sendTo as string }),
           brief,
-          output: normalize(s.output as string),
+          output: rel(s.output as string),
           verdicts: verdicts as Record<string, string>,
           ...(s.timeoutSec !== undefined ? { timeoutSec: s.timeoutSec as number } : {}),
           ...(s.needs !== undefined ? { needs: s.needs as string[] } : {}),

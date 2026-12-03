@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict';
+import { resolve } from 'node:path';
 import { test } from 'node:test';
 import { validatePlan } from '../src/validate.ts';
 import type { Ctx } from '../src/validate.ts';
 
+// resolve() gives these paths the form of the OS, a drive letter and backslashes on Windows.
+const P = { a: resolve('/plans/a.md'), b: resolve('/abs/b.md'), missing: resolve('/plans/missing.md') };
+const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const ctx: Ctx = {
-  planDir: '/plans',
-  isFile: (p) => p === '/plans/a.md' || p === '/abs/b.md',
+  planDir: resolve('/plans'),
+  isFile: (p) => p === P.a || p === P.b,
   isDir: (p) => p === '/repo',
   templates: [
     { name: 'reviewer', command: 'claude --model opus' },
@@ -30,9 +34,9 @@ test('a template whose command runs codex with --no-daemon, or runs another prog
 });
 
 test('a valid plan comes back with absolute brief paths', () => {
-  const { plan: got, problems } = validatePlan(plan({ steps: [step(), step({ id: 'b', brief: '/abs/b.md', output: 'sub/b.md', timeoutSec: 60 })] }), ctx);
+  const { plan: got, problems } = validatePlan(plan({ steps: [step(), step({ id: 'b', brief: P.b, output: 'sub/b.md', timeoutSec: 60 })] }), ctx);
   assert.deepEqual(problems, []);
-  assert.deepEqual(got?.steps.map((s) => [s.id, s.brief, s.output, s.timeoutSec]), [['a', '/plans/a.md', 'a.md', undefined], ['b', '/abs/b.md', 'sub/b.md', 60]]);
+  assert.deepEqual(got?.steps.map((s) => [s.id, s.brief, s.output, s.timeoutSec]), [['a', P.a, 'a.md', undefined], ['b', P.b, 'sub/b.md', 60]]);
 });
 
 test('a build, review and fix plan is valid', () => {
@@ -91,11 +95,17 @@ test('validatePlan problems', async (t) => {
     { name: 'argv names a template', plan: plan({ steps: [step({ argv: ['reviewer'] })] }), want: /is also the name of an hc template/ },
     { name: 'template whose command runs codex without --no-daemon', plan: plan({ steps: [step({ argv: undefined, template: 'codex-bad' })] }), want: /plan\.steps\[0\]\.template: the command of "codex-bad" runs codex without --no-daemon, which it needs under hc$/ },
     { name: 'codex without --no-daemon', plan: plan({ steps: [step({ argv: ['/opt/homebrew/bin/codex', '--yolo'] })] }), want: /codex needs --no-daemon under hc$/ },
-    { name: 'brief is not a file', plan: plan({ steps: [step({ brief: 'missing.md' })] }), want: /\.brief: \/plans\/missing\.md is not a file$/ },
+    { name: 'brief is not a file', plan: plan({ steps: [step({ brief: 'missing.md' })] }), want: new RegExp(`\\.brief: ${escape(P.missing)} is not a file$`) },
     { name: 'output leaves the run directory', plan: plan({ steps: [step({ output: '../a.md' })] }), want: /\.output: must stay inside the run directory/ },
     { name: 'absolute output', plan: plan({ steps: [step({ output: '/tmp/a.md' })] }), want: /\.output: must stay inside the run directory/ },
     { name: 'output over the journal', plan: plan({ steps: [step({ output: 'journal.jsonl' })] }), want: /\.output: must stay inside the run directory/ },
     { name: 'output inside briefs', plan: plan({ steps: [step({ output: 'briefs/a.md' })] }), want: /\.output: must stay inside the run directory/ },
+    { name: 'output leaves the run directory through backslashes', plan: plan({ steps: [step({ output: '..\\a.md' })] }), want: /\.output: must stay inside the run directory/ },
+    { name: 'output inside briefs through backslashes', plan: plan({ steps: [step({ output: 'briefs\\a.md' })] }), want: /\.output: must stay inside the run directory/ },
+    { name: 'output on another drive', plan: plan({ steps: [step({ output: 'C:a.md' })] }), want: /\.output: must stay inside the run directory/ },
+    { name: 'owns leaves the working directory through backslashes', plan: plan({ steps: [step({ owns: ['..\\x'] })] }), want: /\.owns: every path must stay inside run\.cwd$/ },
+    { name: 'parallel steps own a directory and a file in it, with backslashes', plan: plan({ steps: [step({ owns: ['src\\'] }), b({ owns: ['src\\a.ts'] })] }), want: /\.owns: "src\/a\.ts" overlaps "src" of step "a"/ },
+    { name: 'codex.exe without --no-daemon', plan: plan({ steps: [step({ argv: ['C:\\tools\\codex.exe', '--yolo'] })] }), want: /codex needs --no-daemon under hc$/ },
     { name: 'duplicate output', plan: plan({ steps: [step(), step({ id: 'b', output: './a.md' })] }), want: /\.output: "a\.md" is used twice$/ },
     { name: 'output is the run directory', plan: plan({ steps: [step({ output: '.' })] }), want: /\.output: "\." must be a file/ },
     { name: 'output is the directory of another output', plan: plan({ steps: [step({ output: 'a/b.md' }), step({ id: 'b', output: 'a' })] }), want: /\.output: "a" must be a file/ },

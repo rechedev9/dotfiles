@@ -61,7 +61,10 @@ async function main(argv: string[]): Promise<number> {
     const self = process.env.HC_TERMINAL_ID;
     if (self) {
       const terminal = await hc.get(self).catch(() => null);
-      if (terminal && terminal.pid === process.pid) reportTo = terminal.parent ?? null;
+      // On Windows herd starts through a launcher (herd.cmd, or a shell script), so the
+      // program of the terminal is the parent of this process.
+      const mine = terminal && (terminal.pid === process.pid || (process.platform === 'win32' && terminal.pid === process.ppid));
+      if (mine) reportTo = terminal.parent ?? null;
     }
     // Notes that hc types into this terminal are not input for herd.
     process.stdin.on('data', () => {});
@@ -102,7 +105,7 @@ async function main(argv: string[]): Promise<number> {
   }
 
   if (command === 'status') {
-    const dir = isAbsolute(arg) || arg.includes('/') ? resolve(arg) : runDirOf(home(), arg);
+    const dir = isAbsolute(arg) || /[\\/]/.test(arg) ? resolve(arg) : runDirOf(home(), arg);
     const events = readEvents(dir);
     if (events.length === 0) {
       console.error(`no journal in ${dir}`);

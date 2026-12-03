@@ -24,6 +24,15 @@ Only the first line of the result file decides the verdict. herd does not look a
 node bin/herd.mjs validate plan.json
 ```
 
+### Windows
+
+herd runs on Windows with the same Node and `hc`:
+
+- Put it on the `PATH` with a launcher, since Windows does not read the shebang: a `herd.cmd` that holds `@node "<repo>\herd\bin\herd.mjs" %*`, and for Git Bash a `herd` script that runs `exec node "<repo>/herd/bin/herd.mjs" "$@"`. Under `hc run ... -- herd run plan.json`, herd reports to its parent through either launcher.
+- `hc` reads its templates from `%APPDATA%\herdr-core\templates`, not `~/.config/herdr-core/templates`.
+- Paths in `output` and `owns` may use `\` or `/`; herd compares them with `/`, so `..\x` and `briefs\a.md` are refused as they are elsewhere. `codex.exe` and `codex.cmd` count as `codex`.
+- Git Bash turns an argument that starts with `/` into a Windows path. Set `MSYS_NO_PATHCONV=1` before you pass one, such as a slash command, to an agent from Git Bash.
+
 herd keeps its runs in `~/.herd`. Set `HERD_HOME` to use another directory. A relative path is resolved against the directory that herd starts in.
 
 ## Commands

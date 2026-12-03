@@ -1,19 +1,19 @@
 // The real hc client against a stand-in `hc` program that records its arguments.
 import assert from 'node:assert/strict';
-import { chmodSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { HcError, realHc } from '../src/hc.ts';
 import { tempHome } from './helpers.ts';
 
-function standIn(): { bin: string; calls: () => string[][] } {
+// Run through node, so the stand-in starts the same way on Windows, where a script with a shebang cannot.
+function standIn(): { bin: string; args: string[]; calls: () => string[][] } {
   const dir = tempHome();
-  const bin = join(dir, 'hc');
+  const script = join(dir, 'hc.cjs');
   const log = join(dir, 'calls.jsonl');
   writeFileSync(
-    bin,
-    `#!/usr/bin/env node
-const fs = require('node:fs');
+    script,
+    `const fs = require('node:fs');
 const args = process.argv.slice(2);
 fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify(args) + '\\n');
 const out = {
@@ -34,22 +34,21 @@ if (args[0] === 'read') console.log('the screen');
 else console.log(JSON.stringify(out[args[0]] ?? {}));
 `,
   );
-  chmodSync(bin, 0o755);
   writeFileSync(log, '');
-  return { bin, calls: () => readFileSync(log, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) };
+  return { bin: process.execPath, args: [script], calls: () => readFileSync(log, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) };
 }
 
 test('run passes every argument as written, after --', async () => {
-  const { bin, calls } = standIn();
+  const { bin, args, calls } = standIn();
   const nasty = 'Read "a b" $(rm -rf x) `y`\nsecond line; --name evil';
-  const got = await realHc(bin).run({ name: 'r1-a', cwd: '/repo dir', labels: { 'herd.run': 'r1', 'herd.step': 'a' }, argv: ['codex', '--no-daemon', nasty] });
+  const got = await realHc(bin, args).run({ name: 'r1-a', cwd: '/repo dir', labels: { 'herd.run': 'r1', 'herd.step': 'a' }, argv: ['codex', '--no-daemon', nasty] });
   assert.deepEqual(got, { address: 't9' });
   assert.deepEqual(calls(), [['run', '--bg', '--json', '--no-notify', '--name', 'r1-a', '--cwd', '/repo dir', '--label', 'herd.run=r1', '--label', 'herd.step=a', '--', 'codex', '--no-daemon', nasty]]);
 });
 
 test('the other calls', async () => {
-  const { bin, calls } = standIn();
-  const hc = realHc(bin);
+  const { bin, args, calls } = standIn();
+  const hc = realHc(bin, args);
   assert.equal((await hc.get('t5'))?.address, 't5');
   assert.equal(await hc.get('nope'), null);
   await hc.wait('t5', 7);
@@ -73,6 +72,6 @@ test('the other calls', async () => {
 });
 
 test('a refused send is an error with the kind hc gave', async () => {
-  const { bin } = standIn();
-  await assert.rejects(realHc(bin).send('t5', 'x').then(() => realHc(bin).send('busy', 'x')), (e: unknown) => e instanceof HcError && e.kind === 'blocked' && e.exit === 9);
+  const { bin, args } = standIn();
+  await assert.rejects(realHc(bin, args).send('t5', 'x').then(() => realHc(bin, args).send('busy', 'x')), (e: unknown) => e instanceof HcError && e.kind === 'blocked' && e.exit === 9);
 });

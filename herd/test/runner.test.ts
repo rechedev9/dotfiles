@@ -10,6 +10,8 @@ import { agentOk, FakeHc, makePlan, tempHome, VirtualClock } from './helpers.ts'
 import type { Script, Spec } from './helpers.ts';
 import type { RunOptions } from '../src/hc.ts';
 
+const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 type World = { home: string; clock: VirtualClock; hc: FakeHc; plan: Plan; summary: Summary; dir: string; logs: string[] };
 
 async function world(ids: Spec[], script: (o: RunOptions) => Script, opts: { run?: Partial<Plan['run']>; timeoutSec?: number; home?: string; before?: (w: { home: string; plan: Plan; hc: FakeHc }) => void } = {}): Promise<World> {
@@ -61,7 +63,7 @@ test('a turn that ends without a result gets one repair message and can recover'
   assert.deepEqual([stepOf(w, 'a').status, stepOf(w, 'a').launches], ['done', 1]);
   const repairs = w.hc.sends.filter((s) => s.address !== 'tP');
   assert.equal(repairs.length, 1);
-  assert.match(repairs[0].text, /^herd: the result file .*\/a\.md is missing, or its first line is not one of: VERDICT: ok \| VERDICT: issues\./);
+  assert.match(repairs[0].text, /^herd: the result file .*[\\/]a\.md is missing, or its first line is not one of: VERDICT: ok \| VERDICT: issues\./);
 });
 
 test('a result that is still invalid after the repair fails the step and the run', async () => {
@@ -305,7 +307,7 @@ test('review finds issues: the fix goes to the builder that is still alive, then
   assert.deepEqual(w.summary.steps.map((s) => [s.id, s.status, s.verdict]), [['build', 'done', 'ok'], ['review', 'done', 'issues'], ['fix', 'done', 'ok'], ['review2', 'done', 'ok']]);
   assert.deepEqual(w.hc.runs.map((r) => r.name), ['r1-build', 'r1-review', 'r1-review2'], 'the fix launches no terminal');
   assert.deepEqual(w.hc.sends.filter((s) => s.address === 'f1').map((s) => s.text), [`Read the file "${join(w.dir, 'briefs', 'fix.md')}" and do exactly what it says.`]);
-  assert.match(readFileSync(join(w.dir, 'briefs', 'fix.md'), 'utf8'), new RegExp(`^Earlier work\\. This brief continues the work of the brief at ${join(w.dir, 'briefs', 'build.md')}, whose result is at ${join(w.dir, 'build.md')}\\.`, 'm'));
+  assert.match(readFileSync(join(w.dir, 'briefs', 'fix.md'), 'utf8'), new RegExp(`^Earlier work\\. This brief continues the work of the brief at ${escapeRe(join(w.dir, 'briefs', 'build.md'))}, whose result is at ${escapeRe(join(w.dir, 'build.md'))}\\.`, 'm'));
   assert.deepEqual(w.hc.removed, ['f2', 'f1', 'f3'], 'the builder stays until the fix is done');
   assert.deepEqual(readEvents(w.dir).filter((e) => e.step === 'fix').map((e) => e.type), ['step_launch_intent', 'step_sent', 'step_done']);
   assert.equal(w.hc.terminals.size, 0);

@@ -28,13 +28,16 @@ export interface Hc {
   templates(): Promise<Template[]>;
 }
 
-type Raw = { code: number | null; stdout: string; stderr: string };
+type Raw = { code: number | null; stdout: string; stderr: string; timedOut: boolean };
 
-function call(bin: string, args: string[], timeoutSec: number): Promise<Raw> {
+function spawnHc(bin: string, args: string[], timeoutSec: number): Promise<Raw> {
   return new Promise((resolve) => {
     execFile(bin, args, { timeout: timeoutSec * 1000, maxBuffer: 16 * 1024 * 1024 }, (err, stdout, stderr) => {
       const code = err ? (typeof (err as { code?: unknown }).code === 'number' ? ((err as { code: number }).code) : null) : 0;
-      resolve({ code, stdout: String(stdout), stderr: String(stderr) });
+      const timedOut = Boolean(err && (err as { killed?: boolean }).killed);
+      // A program that could not start (ENOENT, EINVAL for a .cmd on Windows) is a failure, not a timeout.
+      const spawnError = err && code === null && !timedOut ? `cannot start ${bin}: ${err.message}` : '';
+      resolve({ code, stdout: String(stdout), stderr: spawnError || String(stderr), timedOut });
     });
   });
 }
@@ -46,51 +49,53 @@ function fail(raw: Raw, what: string): HcError {
   } catch {
     // not JSON: fall through
   }
-  return new HcError(raw.code === null ? 'timeout' : 'failed', `${what}: ${raw.stderr.trim() || 'exit ' + raw.code}`, raw.code);
+  return new HcError(raw.timedOut ? 'timeout' : 'failed', `${what}: ${raw.stderr.trim() || 'exit ' + raw.code}`, raw.code);
 }
 
 const labelArgs = (labels: Record<string, string>): string[] => Object.entries(labels).flatMap(([k, v]) => ['--label', `${k}=${v}`]);
 
-export function realHc(bin = 'hc'): Hc {
+// binArgs come before the arguments of each call: realHc(process.execPath, ['hc.cjs']) runs a script as hc.
+export function realHc(bin = 'hc', binArgs: string[] = []): Hc {
+  const call = (args: string[], timeoutSec: number): Promise<Raw> => spawnHc(bin, [...binArgs, ...args], timeoutSec);
   return {
     async run(o) {
-      const raw = await call(bin, ['run', '--bg', '--json', '--no-notify', '--name', o.name, '--cwd', o.cwd, ...labelArgs(o.labels), '--', ...o.argv], 120);
+      const raw = await call(['run', '--bg', '--json', '--no-notify', '--name', o.name, '--cwd', o.cwd, ...labelArgs(o.labels), '--', ...o.argv], 120);
       if (raw.code !== 0) throw fail(raw, 'hc run');
       const address = JSON.parse(raw.stdout).address;
       if (typeof address !== 'string') throw new HcError('failed', 'hc run: no address in the answer', raw.code);
       return { address };
     },
     async get(address) {
-      const raw = await call(bin, ['get', address, '--json'], 60);
+      const raw = await call(['get', address, '--json'], 60);
       if (raw.code === 0) return JSON.parse(raw.stdout) as Terminal;
       const err = fail(raw, 'hc get');
       if (err.kind === 'not_found') return null;
       throw err;
     },
     async wait(address, timeoutSec) {
-      await call(bin, ['wait', address, '--json', '--timeout', String(timeoutSec)], timeoutSec + 30);
+      await call(['wait', address, '--json', '--timeout', String(timeoutSec)], timeoutSec + 30);
     },
     async send(address, text) {
-      const raw = await call(bin, ['send', '--json', address, text], 150);
+      const raw = await call(['send', '--json', address, text], 150);
       if (raw.code !== 0) throw fail(raw, 'hc send');
     },
     async read(address, lines) {
-      const raw = await call(bin, ['read', '--lines', String(lines), address], 60);
+      const raw = await call(['read', '--lines', String(lines), address], 60);
       return raw.code === 0 ? raw.stdout : '';
     },
     async kill(address) {
-      await call(bin, ['kill', address, '--json'], 60);
+      await call(['kill', address, '--json'], 60);
     },
     async rm(address) {
-      await call(bin, ['rm', address, '--json'], 60);
+      await call(['rm', address, '--json'], 60);
     },
     async list(labels) {
-      const raw = await call(bin, ['ls', '--json', ...labelArgs(labels)], 60);
+      const raw = await call(['ls', '--json', ...labelArgs(labels)], 60);
       if (raw.code !== 0) throw fail(raw, 'hc ls');
       return (JSON.parse(raw.stdout).terminals as { address: string }[]).map((t) => t.address);
     },
     async templates() {
-      const raw = await call(bin, ['templates', '--json'], 60);
+      const raw = await call(['templates', '--json'], 60);
       if (raw.code !== 0) throw fail(raw, 'hc templates');
       return (JSON.parse(raw.stdout).templates as Template[]).map((t) => ({ name: t.name, command: t.command }));
     },
