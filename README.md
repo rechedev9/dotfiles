@@ -36,10 +36,8 @@ do them in.
 | `home/.ssh/config` | Tailnet host aliases: `fragforge-pc` (Windows), `work-mac`, `lenovo-server`. |
 | `bin/winshot` | Pulls ShareX screenshots off the Windows box so local tools can read them. |
 | `bin/claude-session*` | tmux/SSH session launchers used by pocket-tty. |
-| `bin/squad-herdr` | Env + helpers for SwarmForge **squad** on Herdr with OpenCode/xAI Grok. |
-| `home/.config/opencode/agents/orchestrator.md` | OpenCode primary agent: fleet orchestrator (not build/plan). |
-| `home/.config/swarmforge/env.sh` | Default `SWARMFORGE_*` exports (herdr session, grok model). |
-| `docs/squad-herdr-opencode.md` | Full architecture, daily flow, and local SwarmForge patch notes. |
+| `home/.config/opencode/` | Global OpenCode `AGENTS.md`, portable `opencode.example.json`, 4 slash commands, and 8 team skills. |
+| `docs/opencode-team-skills.md` | Research notes on the OpenCode team's skills/workflows and how this setup applies them. |
 | `tools/centro-operativo-icon/` | Generator for the Windows desktop shortcut icon. |
 | `engram/projects.config.json` | Makes engram resolve a project when the cwd is `~/projects`. |
 
@@ -103,3 +101,16 @@ Configuration of the Herdr desktop app and of herdr-core.
 | `herdr/hooks/codex/herdr-agent-state.sh` | `~/.codex/` |
 
 Left out on purpose: window and session state, telemetry, generated `*.d.ts` files, bundled icons and update notes.
+
+## OpenCode: global instructions, commands, and team skills
+
+Curated from public OpenCode team practices (Kit Langton, Aiden Cline, Luke Parker / Hona, HumanLayer, and `anomalyco/opencode`). See [docs/opencode-team-skills.md](docs/opencode-team-skills.md) for the research summary, architecture diagram, and daily workflow.
+
+| Path | Restores to |
+|---|---|
+| `home/.config/opencode/AGENTS.md` | `~/.config/opencode/AGENTS.md` |
+| `home/.config/opencode/command/*.md` | `~/.config/opencode/command/` |
+| `home/.config/opencode/skills/*/` | `~/.config/opencode/skills/` |
+| `home/.config/opencode/opencode.example.json` | Reference template for `~/.config/opencode/opencode.json` (not symlinked by `install.sh`) |
+
+On Linux/macOS, `./install.sh` symlinks `AGENTS.md`, commands, and skills automatically (backing up any existing files). On Windows, copy them into `%USERPROFILE%\.config\opencode\` and merge the `policies` / `agents` blocks from `opencode.example.json` into your local `opencode.json`.

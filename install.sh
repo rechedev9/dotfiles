@@ -81,10 +81,20 @@ link bin/squad-herdr "$HOME/.local/bin/squad-herdr"
 link tools/centro-operativo-icon "$HOME/.local/share/centro-operativo-icon"
 
 echo
-echo "OpenCode / SwarmForge squad (Herdr + xAI Grok)"
-link home/.config/opencode/agents/orchestrator.md \
-	"$HOME/.config/opencode/agents/orchestrator.md"
-link home/.config/swarmforge/env.sh "$HOME/.config/swarmforge/env.sh"
+echo "OpenCode (global instructions, slash commands, team skills)"
+link home/.config/opencode/AGENTS.md "$HOME/.config/opencode/AGENTS.md"
+for f in "$REPO"/home/.config/opencode/command/*.md; do
+	[ -e "$f" ] || continue
+	name="$(basename "$f")"
+	link "home/.config/opencode/command/$name" \
+		"$HOME/.config/opencode/command/$name"
+done
+for d in "$REPO"/home/.config/opencode/skills/*/; do
+	[ -d "$d" ] || continue
+	name="$(basename "$d")"
+	link "home/.config/opencode/skills/$name" \
+		"$HOME/.config/opencode/skills/$name"
+done
 
 echo
 echo "Engram project resolution"

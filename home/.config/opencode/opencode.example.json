@@ -1,0 +1,79 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "google-ai-plan/gemini-4-neon",
+  "permissions": [
+    {
+      "action": "*",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "rm *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "rmdir *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "Remove-Item*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git stash*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "*git stash*",
+      "effect": "deny"
+    }
+  ],
+  "policies": [
+    {
+      "action": "provider.use",
+      "resource": "groq",
+      "effect": "deny"
+    },
+    {
+      "action": "provider.use",
+      "resource": "deepseek",
+      "effect": "deny"
+    },
+    {
+      "action": "provider.use",
+      "resource": "opencode",
+      "effect": "deny"
+    }
+  ],
+  "providers": {
+    "opencode-go": {
+      "models": {
+        "deepseek-v4-pro": {
+          "disabled": true
+        },
+        "deepseek-v4.1-flash-fast": {
+          "disabled": true
+        }
+      }
+    }
+  },
+  "agents": {
+    "plan": {
+      "model": "google-ai-plan/gemini-4-neon#high"
+    },
+    "build": {
+      "model": "google-ai-plan/gemini-4-neon#high"
+    },
+    "explore": {
+      "model": "opencode-go/deepseek-v4.1-flash#low"
+    },
+    "general": {
+      "model": "opencode-go/deepseek-v4.1-flash#low"
+    }
+  }
+}
